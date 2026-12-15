@@ -100,7 +100,7 @@
         <span v-if="step4done && step4.percent >= 100" class="status-pill">Done</span>
       </div>
       <div class="row">
-        <button :disabled="busy || !usbSupported" @click="confirmStep4">Connect &amp; Flash</button>
+        <button :disabled="busy || !usbSupported" @click="runStep4">Connect &amp; Flash</button>
       </div>
       <p class="note">Select "DFU" on the loaded LibreCalc bootloader menu first, then connect to "NumWorks Calculator".</p>
       <p class="desc">Optional. Flashes the LibreCalc OS into slot A.</p>
@@ -158,34 +158,6 @@
 
     <pre v-if="hasError" ref="logEl" class="log">{{ logText }}</pre>
 
-    <div
-      v-if="showStep4Warning"
-      class="modal-backdrop"
-      @click.self="cancelStep4"
-      @keydown.esc="cancelStep4"
-    >
-      <div
-        class="modal"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="step4-warning-title"
-        aria-describedby="step4-warning-desc"
-      >
-        <div class="modal-head">
-          <img class="banner-icon" :src="iconUrl" alt="" aria-hidden="true" />
-          <h3 id="step4-warning-title">LibreCalc OS is in early alpha</h3>
-        </div>
-        <p id="step4-warning-desc" class="modal-body">
-          LibreCalc OS is still in early alpha and has no real use over Epsilon yet.
-          We are actively developing it to make it better!
-          Are you sure you want to flash it?
-        </p>
-        <div class="modal-actions">
-          <button ref="cancelBtn" class="btn-secondary" @click="cancelStep4">Cancel</button>
-          <button @click="continueStep4">Continue</button>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
@@ -788,23 +760,6 @@ const runStep2 = () => runStep(activateLibrehax, step2, step2done)
 const runStep3 = () => runStep(flashDfu, step3, step3done)
 const runStep4 = () => runStep(flashLibreCalcDfu, step4, step4done)
 
-const showStep4Warning = ref(false)
-const cancelBtn = ref(null)
-
-function confirmStep4() {
-  if (busy.value) return
-  showStep4Warning.value = true
-  nextTick(() => cancelBtn.value?.focus())
-}
-
-function cancelStep4() {
-  showStep4Warning.value = false
-}
-
-function continueStep4() {
-  showStep4Warning.value = false
-  runStep4()
-}
 const runStep5 = () => runStep(flashSlotBDfu, step5, step5done)
 </script>
 
@@ -957,37 +912,6 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   border: 1px solid var(--vp-c-brand-1);
 }
 .complete-banner .check { font-size: 1.15rem; }
-
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-  background: rgba(0, 0, 0, 0.55);
-}
-.modal {
-  width: 100%;
-  max-width: 440px;
-  background: var(--vp-c-bg);
-  border: 1px solid var(--vp-c-divider);
-  border-top: 4px solid var(--vp-c-brand-1);
-  border-radius: 12px;
-  padding: 1.1rem 1.25rem;
-  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.6);
-}
-.modal-head { display: flex; align-items: center; gap: 0.6rem; }
-.modal-head h3 { margin: 0; font-size: 1.05rem; }
-.modal-body { font-size: 0.9rem; color: var(--vp-c-text-1); line-height: 1.55; margin: 0.7rem 0 1.1rem; }
-.modal-actions { display: flex; justify-content: flex-end; gap: 0.6rem; }
-.btn-secondary {
-  background: var(--vp-c-bg-soft);
-  color: var(--vp-c-text-1);
-  border: 1px solid var(--vp-c-divider);
-}
-.btn-secondary:hover:not(:disabled) { background: var(--vp-c-default-soft, var(--vp-c-bg-soft)); }
 
 .log { background: #0c0e12; color: #e6e8ee; border: 1px solid var(--vp-c-divider); border-radius: 8px; padding: 0.85rem; overflow-x: auto; min-height: 160px; max-height: 360px; font-size: 0.82rem; line-height: 1.4; }
 </style>
