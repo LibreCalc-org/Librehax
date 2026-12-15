@@ -1,0 +1,13 @@
+[package]
+name = "Librehax"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+panic = "abort"
+
+[build-dependencies]
+fontdue = "=0.9.5"

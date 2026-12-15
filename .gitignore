@@ -1,0 +1,12 @@
+# IDE
+.vscode
+
+# Dependencies
+node_modules
+
+# Output
+/target
+__pycache__
+docs/.vitepress/cache
+docs/.vitepress/dist
+docs/assets
