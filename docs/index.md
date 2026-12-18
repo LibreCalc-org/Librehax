@@ -45,7 +45,7 @@ sudo udevadm control --reload-rules && sudo udevadm trigger
 On Windows, the browser can only talk to the calculator if it uses the **WinUSB** driver. If your calculator doesn't appear when you click a connect button, or connecting fails, install WinUSB with [Zadig](https://zadig.akeo.ie/):
 
 1. Download Zadig from [zadig.akeo.ie](https://zadig.akeo.ie/) and run it (no installation needed).
-2. Plug in your calculator and put it in the mode the current step needs (for example, "DFU in FS Mode" for step 3, or "NumWorks Calculator" for steps 1, 2, 4 and 5).
+2. Plug in your calculator.
 3. In Zadig, open the **Options** menu and turn on **List All Devices**.
 4. In the dropdown, select the calculator: **NumWorks Calculator** or **DFU in FS Mode**. Don't select any other device, because replacing the driver of something else (like your keyboard or mouse) can stop it from working.
 5. Make sure the driver on the right of the green arrow is **WinUSB**, then click **Install Driver** (or **Replace Driver**).

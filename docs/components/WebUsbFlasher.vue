@@ -52,7 +52,7 @@
       <p class="desc">
       This tells the app it can safely start recovery of your device.
       When the screen says "Device ready", press the back RESET and continue step 3.
-      After the RESET, the screen is supposed to stay black with a red LED, so don't worry about that.
+      After the RESET, the screen is supposed to stay black with a red LED, so don't worry if that happens.
       </p>
       <div v-if="step2.visible" class="progress-block">
         <div class="progress-track">
@@ -64,96 +64,17 @@
 
     <div
       class="card"
-      :class="{ active: activeStep === 3, done: step3done && step3.percent >= 100, locked: !usbSupported }"
+      :class="{ active: activeStep === 3, locked: !usbSupported }"
     >
       <div class="card-head">
-        <span class="badge">
-          <span v-if="step3done && step3.percent >= 100" class="check" aria-hidden="true">&#10003;</span>
-          <span v-else>3</span>
-        </span>
-        <h3>Flash Bootloader</h3>
-        <span v-if="step3done && step3.percent >= 100" class="status-pill">Done</span>
-      </div>
-      <div class="row">
-        <button :disabled="busy || !usbSupported" @click="runStep3">Connect &amp; Flash</button>
-      </div>
-      <p class="note">Connect to "DFU in FS Mode".</p>
-      <p class="desc">Flashes the LibreCalc bootloader. If it says "Done." below but didn't boot into LibreCalc, press back RESET.</p>
-      <div v-if="step3.visible" class="progress-block">
-        <div class="progress-track">
-          <div class="progress-fill" :style="{ width: step3.percent + '%' }"></div>
-        </div>
-        <div class="progress-label">{{ step3.label }} ({{ step3.percent }}%)</div>
-      </div>
-    </div>
-
-    <div
-      class="card"
-      :class="{ active: activeStep === 4, done: step4done && step4.percent >= 100, locked: !usbSupported }"
-    >
-      <div class="card-head">
-        <span class="badge">
-          <span v-if="step4done && step4.percent >= 100" class="check" aria-hidden="true">&#10003;</span>
-          <span v-else>4</span>
-        </span>
+        <span class="badge">3</span>
         <h3>Flash LibreCalc</h3>
-        <span v-if="step4done && step4.percent >= 100" class="status-pill">Done</span>
       </div>
       <div class="row">
-        <button :disabled="busy || !usbSupported" @click="runStep4">Connect &amp; Flash</button>
+        <a class="button-link" href="https://librecalc.nl/flasher/firmware" target="_blank" rel="noopener">Open the LibreCalc Web Flasher</a>
       </div>
-      <p class="note">Select "DFU" on the loaded LibreCalc bootloader menu first, then connect to "NumWorks Calculator".</p>
-      <p class="desc">Optional. Flashes the LibreCalc OS into slot A.</p>
-      <div v-if="step4.visible" class="progress-block">
-        <div class="progress-track">
-          <div class="progress-fill" :style="{ width: step4.percent + '%' }"></div>
-        </div>
-        <div class="progress-label">{{ step4.label }} ({{ step4.percent }}%)</div>
-      </div>
-    </div>
-
-    <div
-      class="card"
-      :class="{ active: activeStep === 5, done: step5done && step5.percent >= 100, locked: !usbSupported }"
-    >
-      <div class="card-head">
-        <span class="badge">
-          <span v-if="step5done && step5.percent >= 100" class="check" aria-hidden="true">&#10003;</span>
-          <span v-else>5</span>
-        </span>
-        <h3>Flash Slot B</h3>
-        <span v-if="step5done && step5.percent >= 100" class="status-pill">Done</span>
-      </div>
-      <div class="row">
-        <input
-          type="file"
-          accept=".dfu,.bin"
-          class="file-input"
-          :disabled="busy || !usbSupported"
-          @change="onCustomFileChange"
-        />
-        <button :disabled="busy || !usbSupported || !customFile" @click="runStep5">
-          Connect &amp; Flash
-        </button>
-      </div>
-      <p class="note">Select "DFU" on the loaded LibreCalc bootloader menu first, then connect to "NumWorks Calculator".</p>
-      <p class="desc">
-        Optional. Select a custom <code>.dfu</code> or <code>.bin</code> firmware image to flash into Slot B.
-        You can find the official Epsilon N0120 firmware <a href="https://my.numworks.com/firmwares/N0120/stable.dfu">here</a>.
-        Anything in a <code>.dfu</code> below <code>0x90400000</code> (e.g. slot A or bootloaders) will be ignored.
-        Statically linked files will almost certainly not work.
-      </p>
-      <div v-if="step5.visible" class="progress-block">
-        <div class="progress-track">
-          <div class="progress-fill" :style="{ width: step5.percent + '%' }"></div>
-        </div>
-        <div class="progress-label">{{ step5.label }} ({{ step5.percent }}%)</div>
-      </div>
-    </div>
-
-    <div v-if="step4done && step4.percent >= 100" class="complete-banner">
-      <span class="check" aria-hidden="true">&#10003;</span>
-      <span>All steps complete. LibreCalc has been flashed.</span>
+      <p class="note">Continue there from step 1, "Flash the bootloader", and connect to "DFU in FS Mode".</p>
+      <p class="desc">The LibreCalc Web Flasher installs the LibreCalc bootloader and OS, and optionally a second firmware in slot B.</p>
     </div>
 
     <pre v-if="hasError" ref="logEl" class="log">{{ logText }}</pre>
@@ -166,8 +87,6 @@ import { ref, computed, nextTick, onMounted } from 'vue'
 import { withBase } from 'vitepress'
 import { loadNwlink } from '../lib/nwlink-browser.js'
 import nwaAssetUrl from '../assets/librehax-n0120.nwa?url'
-import dfuAssetUrl from '../assets/librecalc-bootloader.dfu?url'
-import lcDfuAssetUrl from '../assets/librecalc-firmware.dfu?url'
 
 const iconUrl = withBase('/icon.png')
 
@@ -179,22 +98,6 @@ onMounted(() => {
 
 const NWA_VID = 0x0483
 const NWA_PID = 0xA291
-const DFU_VID = 0x0483
-const DFU_PID = 0xDF11
-
-const FLASH_BASE = 0x08000000
-
-const DFU_DNLOAD = 0x01
-const DFU_UPLOAD = 0x02
-const DFU_GETSTATUS = 0x03
-const DFU_CLRSTATUS = 0x04
-const DFU_GETSTATE = 0x05
-const DFU_ABORT = 0x06
-
-const DFU_STATE_IDLE = 2
-const DFU_STATE_DNLOAD_BUSY = 4
-const DFU_STATE_DNLOAD_IDLE = 5
-const DFU_STATE_ERROR = 10
 
 const busy = ref(false)
 const hasError = ref(false)
@@ -202,34 +105,14 @@ const logText = ref('')
 const logEl = ref(null)
 const step1 = ref({ visible: false, percent: 0, label: '' })
 const step2 = ref({ visible: false, percent: 0, label: '' })
-const step3 = ref({ visible: false, percent: 0, label: '' })
-const step4 = ref({ visible: false, percent: 0, label: '' })
 
 const step1done = ref(false)
 const step2done = ref(false)
-const step3done = ref(false)
-const step4done = ref(false)
-
-const SLOT_A_BASE = 0x90000000
-const SLOT_B_BASE = 0x90400000
-const EXT_FLASH_END = 0x90800000
-
-const step5 = ref({ visible: false, percent: 0, label: '' })
-const step5done = ref(false)
-const customFile = ref(null)
-
-function onCustomFileChange(event) {
-  customFile.value = event.target.files?.[0] ?? null
-  step5done.value = false
-  step5.value = { visible: false, percent: 0, label: '' }
-}
 
 const activeStep = computed(() => {
   if (!(step1done.value && step1.value.percent >= 100)) return 1
   if (!step2done.value) return 2
-  if (!(step3done.value && step3.value.percent >= 100)) return 3
-  if (!(step4done.value && step4.value.percent >= 100)) return 4
-  return 0
+  return 3
 })
 
 function log(msg) {
@@ -241,10 +124,6 @@ function log(msg) {
 
 function hex(n, width = 2) {
   return '0x' + (n >>> 0).toString(16).toUpperCase().padStart(width, '0')
-}
-
-function sleep(ms) {
-  return new Promise((r) => setTimeout(r, ms))
 }
 
 async function fetchAsset(path) {
@@ -308,93 +187,6 @@ async function flashNwa() {
 
   step1.value = { visible: true, percent: 100, label: 'Done.' }
   log('NWA installed. Open Librehax on the calculator, then run Step 2.')
-}
-
-async function flashExternalSegments(segments, stepRef, doneLog) {
-  const totalBytes = segments.reduce((acc, s) => acc + s.payload.length, 0) || 1
-
-  const device = await navigator.usb.requestDevice({
-    filters: [{ vendorId: NWA_VID, productId: NWA_PID }],
-  })
-  await device.open()
-  try {
-    log(`Device: ${device.manufacturerName || '?'} / ${device.productName || '?'}`)
-    if (device.configuration === null) await device.selectConfiguration(1)
-    await device.claimInterface(0)
-
-    const LC_FALLBACK_LAYOUT = '@Flash/0x08000000/04*128Kg/0x90000000/08*004Kg,01*032Kg,127*064Kg'
-    const iface = device.configuration.interfaces[0]
-    let extAlt = null
-    let extSectors = null
-    for (const alt of iface.alternates) {
-      const layoutStr = alt.interfaceName || LC_FALLBACK_LAYOUT
-      const sectors = parseMemoryLayout(layoutStr)
-      if (sectors.some((s) => s.start >= SLOT_A_BASE)) {
-        extAlt = alt.alternateSetting
-        extSectors = sectors.filter((s) => s.start >= SLOT_A_BASE)
-        break
-      }
-    }
-    if (extAlt === null || !extSectors) {
-      throw new Error('No alternate interface covers external flash')
-    }
-    await device.selectAlternateInterface(0, extAlt)
-
-    const xferSize = 1024
-    const initSt = await dfuClearToIdle(device)
-    log(`DFU initial state=${initSt.state} status=${initSt.status}`)
-
-    const sectorsToErase = []
-    const seenSectors = new Set()
-    for (const seg of segments) {
-      const segEnd = seg.addr + seg.payload.length
-      for (const sec of extSectors) {
-        if (sec.end > seg.addr && sec.start < segEnd && !seenSectors.has(sec.start)) {
-          seenSectors.add(sec.start)
-          sectorsToErase.push(sec.start)
-        }
-      }
-    }
-
-    let erasedCount = 0
-    const erased = new Set()
-    let writtenBytes = 0
-
-    for (const seg of segments) {
-      log(`Flashing ${seg.payload.length} bytes at ${hex(seg.addr, 8)}...`)
-      const segEnd = seg.addr + seg.payload.length
-      for (const sec of extSectors) {
-        if (sec.end > seg.addr && sec.start < segEnd && !erased.has(sec.start)) {
-          erased.add(sec.start)
-          log(`Erasing sector ${hex(sec.start, 8)}`)
-          stepRef.value = {
-            visible: true,
-            percent: Math.round((erasedCount / Math.max(sectorsToErase.length, 1)) * 15),
-            label: `Erasing ${hex(sec.start, 8)}...`,
-          }
-          await dfuClearToIdle(device)
-          await dfuseCmd(device, 0x41, sec.start)
-          erasedCount++
-        }
-      }
-      await dfuseCmd(device, 0x21, seg.addr)
-      for (let offset = 0, block = 2; offset < seg.payload.length; offset += xferSize, block++) {
-        const chunk = seg.payload.subarray(offset, Math.min(offset + xferSize, seg.payload.length))
-        await dfuDnloadAndWait(device, block, chunk)
-        writtenBytes += chunk.length
-        stepRef.value = {
-          visible: true,
-          percent: 15 + Math.round((writtenBytes / totalBytes) * 85),
-          label: 'Flashing external flash...',
-        }
-      }
-    }
-
-    stepRef.value = { visible: true, percent: 100, label: 'Done.' }
-    log(doneLog)
-  } finally {
-    try { await device.close() } catch {}
-  }
 }
 
 function decodeRequestType(bmRequestType) {
@@ -476,260 +268,6 @@ async function activateLibrehax() {
   }
 }
 
-function parseDfuSeSegments(bytes) {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  const dec = new TextDecoder()
-  if (bytes.length < 11 + 274 + 16 || dec.decode(bytes.subarray(0, 5)) !== 'DfuSe') {
-    throw new Error('Invalid DfuSe .dfu file')
-  }
-  const suffix = bytes.length - 16
-  if (bytes[10] !== 1 || dec.decode(bytes.subarray(11, 17)) !== 'Target') {
-    throw new Error('Unsupported DfuSe target layout')
-  }
-  const targetSize = view.getUint32(11 + 266, true)
-  if (11 + 274 + targetSize !== suffix) {
-    throw new Error('Invalid DfuSe target size')
-  }
-  const count = view.getUint32(11 + 270, true)
-  let cursor = 11 + 274
-  const segments = []
-  for (let i = 0; i < count; i++) {
-    const addr = view.getUint32(cursor, true)
-    const size = view.getUint32(cursor + 4, true)
-    const payload = bytes.subarray(cursor + 8, cursor + 8 + size)
-    if (payload.length !== size) throw new Error('Truncated DfuSe element')
-    segments.push({ addr, payload })
-    cursor += 8 + size
-  }
-  return segments
-}
-
-function parseMemoryLayout(desc) {
-  const parts = desc.split('/').slice(1)
-  const sectors = []
-  for (let i = 0; i + 1 < parts.length; i += 2) {
-    let addr = parseInt(parts[i], 16)
-    for (const region of parts[i + 1].split(',')) {
-      const m = region.trim().match(/^(\d+)\*(\d+)([BKMG])([a-g])?$/i)
-      if (!m) continue
-      const count = parseInt(m[1], 10)
-      let size = parseInt(m[2], 10)
-      const unit = m[3].toUpperCase()
-      if (unit === 'K') size *= 1024
-      else if (unit === 'M') size *= 1024 * 1024
-      for (let j = 0; j < count; j++) {
-        sectors.push({ start: addr, end: addr + size })
-        addr += size
-      }
-    }
-  }
-  return sectors
-}
-
-async function dfuGetStatus(device, iface = 0) {
-  const res = await device.controlTransferIn(
-    { requestType: 'class', recipient: 'interface', request: DFU_GETSTATUS, value: 0, index: iface },
-    6
-  )
-  if (res.status !== 'ok') throw new Error(`DFU_GETSTATUS transfer failed: ${res.status}`)
-  if (!res.data || res.data.byteLength < 6) {
-    throw new Error(`DFU_GETSTATUS short read: ${res.data ? res.data.byteLength : 0} bytes`)
-  }
-  const d = res.data
-  const raw = Array.from({ length: d.byteLength }, (_, i) => hex(d.getUint8(i), 2)).join(' ')
-  return {
-    status: d.getUint8(0),
-    pollTimeout: d.getUint8(1) | (d.getUint8(2) << 8) | (d.getUint8(3) << 16),
-    state: d.getUint8(4),
-    raw,
-  }
-}
-
-async function dfuClearToIdle(device, iface = 0) {
-  let st = await dfuGetStatus(device, iface)
-  if (st.state === DFU_STATE_ERROR) {
-    const clr = await device.controlTransferOut({
-      requestType: 'class', recipient: 'interface', request: DFU_CLRSTATUS, value: 0, index: iface,
-    })
-    if (clr.status !== 'ok') throw new Error(`DFU_CLRSTATUS failed: ${clr.status}`)
-    st = await dfuGetStatus(device, iface)
-  }
-  if (st.state !== DFU_STATE_IDLE) {
-    const abt = await device.controlTransferOut({
-      requestType: 'class', recipient: 'interface', request: DFU_ABORT, value: 0, index: iface,
-    })
-    if (abt.status !== 'ok') throw new Error(`DFU_ABORT failed: ${abt.status}`)
-    st = await dfuGetStatus(device, iface)
-  }
-  return st
-}
-
-async function dfuDnloadAndWait(device, blockNum, data, iface = 0) {
-  const outRes = await device.controlTransferOut(
-    { requestType: 'class', recipient: 'interface', request: DFU_DNLOAD, value: blockNum, index: iface },
-    data
-  )
-  if (outRes.status !== 'ok') throw new Error(`DFU_DNLOAD (block=${blockNum}) failed: ${outRes.status}`)
-  await sleep(10)
-  const deadline = Date.now() + 30000
-  let st
-  while (true) {
-    if (Date.now() > deadline) throw new Error(`DFU poll timed out (state=${st?.state})`)
-    st = await dfuGetStatus(device, iface)
-    if (st.status !== 0) throw new Error(`DFU error status=${st.status} state=${st.state} raw=[${st.raw}]`)
-    if (st.state === DFU_STATE_DNLOAD_BUSY) {
-      await sleep(Math.max(st.pollTimeout, 5))
-      continue
-    }
-    if (st.state === DFU_STATE_DNLOAD_IDLE || st.state === DFU_STATE_IDLE) return st
-    throw new Error(`Unexpected DFU state=${st.state}`)
-  }
-}
-
-async function dfuseCmd(device, cmd, addr) {
-  const buf = new ArrayBuffer(5)
-  const v = new DataView(buf)
-  v.setUint8(0, cmd)
-  v.setUint32(1, addr >>> 0, true)
-  await dfuDnloadAndWait(device, 0, buf)
-}
-
-async function flashDfu() {
-  step3.value = { visible: true, percent: 0, label: 'Connecting...' }
-  const bytes = await fetchAsset(dfuAssetUrl)
-  const segments = parseDfuSeSegments(bytes)
-  const totalBytes = segments.reduce((acc, s) => acc + s.payload.length, 0) || 1
-
-  const device = await navigator.usb.requestDevice({
-    filters: [{ vendorId: DFU_VID, productId: DFU_PID }],
-  })
-  await device.open()
-  try {
-    log(`DFU device: ${device.manufacturerName || '?'} / ${device.productName || '?'}`)
-    if (device.configuration === null) await device.selectConfiguration(1)
-    await device.claimInterface(0)
-
-    const alt0 = device.configuration.interfaces[0].alternates.find((a) => a.alternateSetting === 0)
-    const layoutStr = alt0?.interfaceName || '@Internal Flash   /0x08000000/8*128Kg'
-    const sectors = parseMemoryLayout(layoutStr)
-    const xferSize = 1024
-
-    await device.selectAlternateInterface(0, 0)
-    const initSt = await dfuClearToIdle(device)
-    log(`DFU initial state=${initSt.state} status=${initSt.status}`)
-
-    const sectorsToErase = []
-    const seenSectors = new Set()
-    for (const seg of segments) {
-      const segEnd = seg.addr + seg.payload.length
-      for (const sec of sectors) {
-        if (sec.end > seg.addr && sec.start < segEnd && !seenSectors.has(sec.start)) {
-          seenSectors.add(sec.start)
-          sectorsToErase.push(sec.start)
-        }
-      }
-    }
-
-    let erasedCount = 0
-    const erased = new Set()
-    let writtenBytes = 0
-
-    for (const seg of segments) {
-      log(`Flashing ${seg.payload.length} bytes at ${hex(seg.addr, 8)}...`)
-      const segEnd = seg.addr + seg.payload.length
-      for (const sec of sectors) {
-        if (sec.end > seg.addr && sec.start < segEnd && !erased.has(sec.start)) {
-          erased.add(sec.start)
-          log(`Erasing sector ${hex(sec.start, 8)}`)
-          step3.value = {
-            visible: true,
-            percent: Math.round((erasedCount / Math.max(sectorsToErase.length, 1)) * 15),
-            label: 'Erasing flash...',
-          }
-          await dfuseCmd(device, 0x41, sec.start)
-          erasedCount++
-        }
-      }
-      await dfuseCmd(device, 0x21, seg.addr)
-      for (let offset = 0, block = 2; offset < seg.payload.length; offset += xferSize, block++) {
-        const chunk = seg.payload.subarray(offset, Math.min(offset + xferSize, seg.payload.length))
-        await dfuDnloadAndWait(device, block, chunk)
-        writtenBytes += chunk.length
-        step3.value = {
-          visible: true,
-          percent: 15 + Math.round((writtenBytes / totalBytes) * 75),
-          label: 'Flashing bootloader...',
-        }
-      }
-    }
-
-    step3.value = { visible: true, percent: 95, label: 'Starting bootloader...' }
-    log('Leaving DFU: jumping into the new bootloader...')
-    try {
-      await dfuClearToIdle(device)
-      await dfuseCmd(device, 0x21, FLASH_BASE)
-      await dfuDnloadAndWait(device, 0, new Uint8Array(0))
-    } catch (err) {
-      if (err?.name !== 'NetworkError' && err?.name !== 'NotFoundError') {
-        throw err
-      }
-      log(`DFU leave ended: ${err.message}`)
-    }
-    step3.value = { visible: true, percent: 100, label: 'Done.' }
-    log('Done. If the screen stays black, press the rear RESET button.')
-  } finally {
-    try { await device.close() } catch {}
-  }
-}
-
-async function flashLibreCalcDfu() {
-  step4.value = { visible: true, percent: 0, label: 'Connecting...' }
-  const bytes = await fetchAsset(lcDfuAssetUrl)
-  const segments = parseDfuSeSegments(bytes).filter((s) => s.addr >= SLOT_A_BASE)
-  if (segments.length === 0) throw new Error('No external flash segments in LibreCalc DFU')
-  await flashExternalSegments(segments, step4, 'LibreCalc OS flashed to Slot A.')
-}
-
-async function flashSlotBDfu() {
-  if (!customFile.value) return
-  step5.value = { visible: true, percent: 0, label: 'Reading file...' }
-  const bytes = new Uint8Array(await customFile.value.arrayBuffer())
-  const isDfuSe = bytes.length >= 5 && new TextDecoder().decode(bytes.subarray(0, 5)) === 'DfuSe'
-
-  let segments
-  if (isDfuSe) {
-    const extSegments = parseDfuSeSegments(bytes).filter((s) => s.addr >= SLOT_A_BASE)
-    if (extSegments.length === 0) {
-      throw new Error('No external flash segments found in custom .dfu')
-    }
-
-    const slotBSegments = extSegments.filter((s) => s.addr >= SLOT_B_BASE)
-
-    if (slotBSegments.length > 0) {
-      segments = slotBSegments
-    } else {
-      segments = extSegments.map((seg) => ({
-        addr: seg.addr + (SLOT_B_BASE - SLOT_A_BASE),
-        payload: seg.payload,
-      }))
-    }
-
-    for (const seg of segments) {
-      if (seg.addr + seg.payload.length > EXT_FLASH_END) {
-        throw new Error(`Segment exceeds Slot B bounds (${hex(seg.addr, 8)})`)
-      }
-    }
-  } else {
-    if (bytes.length === 0 || SLOT_B_BASE + bytes.length > EXT_FLASH_END) {
-      throw new Error('Binary file is empty or exceeds 4 MB Slot B limit')
-    }
-    segments = [{ addr: SLOT_B_BASE, payload: bytes }]
-  }
-
-  step5.value = { visible: true, percent: 0, label: 'Connecting...' }
-  await flashExternalSegments(segments, step5, 'Custom file flashed to Slot B.')
-}
-
 async function runStep(fn, stepRef, doneRef) {
   if (busy.value) return
   busy.value = true
@@ -757,10 +295,6 @@ async function runStep(fn, stepRef, doneRef) {
 
 const runStep1 = () => runStep(flashNwa, step1, step1done)
 const runStep2 = () => runStep(activateLibrehax, step2, step2done)
-const runStep3 = () => runStep(flashDfu, step3, step3done)
-const runStep4 = () => runStep(flashLibreCalcDfu, step4, step4done)
-
-const runStep5 = () => runStep(flashSlotBDfu, step5, step5done)
 </script>
 
 <style scoped>
@@ -853,7 +387,9 @@ const runStep5 = () => runStep(flashSlotBDfu, step5, step5done)
 }
 
 .row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
-button {
+button, .button-link {
+  display: inline-block;
+  text-decoration: none;
   background: var(--vp-c-brand-1);
   color: #fff;
   border: 0;
@@ -863,32 +399,9 @@ button {
   cursor: pointer;
   transition: background 0.15s ease, opacity 0.15s ease;
 }
-button:hover:not(:disabled) { background: var(--vp-c-brand-2); }
+button:hover:not(:disabled), .button-link:hover { background: var(--vp-c-brand-2); }
 button:disabled { opacity: 0.45; cursor: not-allowed; }
 
-.file-input {
-  font-size: 0.85rem;
-  color: var(--vp-c-text-1);
-  background: var(--vp-c-bg);
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 8px;
-  padding: 0.35rem 0.6rem;
-  max-width: 100%;
-}
-.file-input::file-selector-button {
-  background: var(--vp-c-bg-soft);
-  color: var(--vp-c-text-1);
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 6px;
-  padding: 0.3rem 0.65rem;
-  margin-right: 0.6rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.file-input:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
 
 .note { font-size: 0.85rem; color: var(--vp-c-text-2); margin: 0.6rem 0 0; }
 .desc { font-size: 0.85rem; color: var(--vp-c-text-1); line-height: 1.55; margin: 0.4rem 0 0; }
@@ -898,20 +411,6 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .progress-fill { height: 100%; background: var(--vp-c-brand-1); transition: width 0.15s ease; }
 .progress-label { font-size: 0.82rem; color: var(--vp-c-text-2); margin-top: 0.4rem; }
 
-.complete-banner {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin: 1.1rem 0;
-  padding: 0.85rem 1.1rem;
-  border-radius: 10px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--vp-c-brand-1);
-  background: var(--vp-c-brand-soft);
-  border: 1px solid var(--vp-c-brand-1);
-}
-.complete-banner .check { font-size: 1.15rem; }
 
 .log { background: #0c0e12; color: #e6e8ee; border: 1px solid var(--vp-c-divider); border-radius: 8px; padding: 0.85rem; overflow-x: auto; min-height: 160px; max-height: 360px; font-size: 0.82rem; line-height: 1.4; }
 </style>

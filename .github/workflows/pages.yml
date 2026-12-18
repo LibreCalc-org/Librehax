@@ -5,8 +5,6 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  repository_dispatch:
-    types: [librecalc-updated]
   workflow_dispatch:
 
 concurrency:
@@ -22,54 +20,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Resolve LibreCalc release
-        id: librecalc
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PAYLOAD_TAG: ${{ github.event.client_payload.tag }}
-        run: |
-          tag="${PAYLOAD_TAG:-$(gh release view --repo LibreCalc-org/OS --json tagName -q .tagName)}"
-          if ! [[ "$tag" =~ ^[A-Za-z0-9._-]+$ ]]; then
-            echo "::error::Invalid LibreCalc tag: '$tag'"
-            exit 1
-          fi
-          echo "Building against LibreCalc $tag"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-
       - name: Install ARM toolchain
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Install Rust toolchain
-        run: rustup toolchain install
+      - run: rustup toolchain install
 
       - uses: Swatinem/rust-cache@v2
 
       - name: Build Librehax
-        run: |
-          mkdir -p docs/assets
-          make build
-
-      - name: Download LibreCalc release assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.librecalc.outputs.tag }}
-        run: |
-          gh release download "$TAG" --repo LibreCalc-org/OS --dir docs/assets \
-            --pattern librecalc-firmware.dfu --pattern librecalc-bootloader.dfu
+        run: mkdir -p docs/assets && make build
 
       - name: Build docs
         working-directory: docs
-        run: |
-          corepack enable
-          corepack prepare pnpm@latest --activate
-          pnpm install --frozen-lockfile
-          pnpm build
+        run: pnpm install --frozen-lockfile && pnpm build
 
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
